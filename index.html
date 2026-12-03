@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《编花篮》节奏编创台</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const supabaseUrl = 'https://qhyxtmypqlaugymisayw.supabase.co';
+const supabaseKey = 'sb_publishable_tiOfj2Wn0waqlJjwiVDKTg_8y0ORHAU';
+const { createClient } = supabase;
+const supabaseClient = createClient(supabaseUrl, supabaseKey);
+</script>
+ 
+<style>
+  :root{
+    --bg:#f3ecdd;
+    --panel:#fffaf1;
+    --panel2:#fbf3e4;
+    --ink:#3d2b1f;
+    --sub:#8a7360;
+    --line:#e7d8c3;
+    --red:#b23b2e;
+    --red-soft:#f7e3df;
+    --gold:#d9a441;
+    --shadow:0 4px 16px rgba(61,43,31,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);min-height:100vh;
+  }
+  .app{display:flex;flex-direction:column;height:100vh}
+ 
+  header{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    padding:13px 22px;box-shadow:var(--shadow);z-index:5;
+  }
+  header h1{font-size:20px;letter-spacing:2px}
+  header h1 span{color:var(--red)}
+  .top-ctrl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-left:auto}
+  .top-ctrl label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
+  input[type=range]{width:100px;accent-color:var(--red)}
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:8px 15px;font-size:14px;color:var(--ink);cursor:pointer;transition:all .15s;
+  }
+  .btn:hover{border-color:var(--gold)}
+  .btn.primary{background:var(--red);color:#fff;border-color:var(--red)}
+  .btn.primary:hover{background:var(--red-soft);color:var(--red)}
+  select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:13px;color:var(--ink);font-family:inherit}
+ 
+  main{flex:1;display:flex;gap:18px;padding:18px 22px;overflow:hidden}
+ 
+  /* 左栏：单列纵向，上下滑动 */
+  aside{width:195px;flex-shrink:0;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .card h2{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h2 .hint{font-size:11px;color:var(--sub);font-weight:normal}
+ 
+  .perc-grid{display:grid;grid-template-columns:1fr;gap:10px}
+  .perc{
+    border:1px solid var(--line);background:#fff;border-radius:12px;cursor:grab;
+    padding:11px 12px;display:flex;align-items:center;gap:10px;transition:all .1s;
+  }
+  .perc:hover{border-color:var(--gold)}
+  .perc:active{cursor:grabbing;transform:translateY(2px);background:var(--panel2)}
+  .perc.pending{border-color:var(--red);background:var(--red-soft)}
+  .perc .ico{font-size:22px;width:28px;text-align:center}
+  .perc .nm{font-size:14px;font-weight:600;flex:1}
+ 
+  .combo-list{display:flex;flex-direction:column;gap:10px}
+  .combo{
+    display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:#fff;border-radius:12px;
+    padding:11px 14px;cursor:grab;transition:all .1s;
+  }
+  .combo:hover{border-color:var(--gold)}
+  .combo:active{cursor:grabbing}
+  .combo.pending{border-color:var(--red);background:var(--red-soft)}
+  .combo .ico{font-size:22px;width:30px;text-align:center}
+  .combo .info{flex:1;min-width:0}
+  .combo .nm{font-size:13.5px;font-weight:600}
+  .combo .steps{font-size:11px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .combo .add{font-size:12px;color:var(--gold);flex-shrink:0}
+ 
+  /* 右栏网格 */
+  section.stage{flex:1;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .stage-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .stage-head h2{font-size:15px}
+  .stage-head .count{font-size:12px;color:var(--sub)}
+  .head-ops{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ 
+  .drop-hint{
+    margin:0 20px;padding:9px 14px;font-size:12.5px;color:var(--red);
+    background:var(--red-soft);border-radius:0 0 12px 12px;display:none;
+  }
+  .drop-hint.show{display:block}
+ 
+  .grid-wrap{flex:1;overflow:auto;padding:16px 20px}
+  table.grid{border-collapse:separate;border-spacing:4px;min-width:100%}
+  table.grid th,table.grid td{text-align:center}
+  .corner{width:96px}
+  .measure th{font-size:12px;color:var(--sub);font-weight:600;padding:2px 0}
+  .beat th{font-size:10px;color:var(--sub);font-weight:normal;padding-bottom:4px}
+  .beat th.half{color:#c9b69a}
+ 
+  td.track-head{
+    width:96px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:8px 10px;text-align:left;
+  }
+  .track-head .th-row{display:flex;align-items:center;gap:8px}
+  .track-head .ico{font-size:20px}
+  .track-head .nm{font-size:13.5px;font-weight:600;flex:1}
+  .track-head .mini{
+    width:22px;height:22px;border:1px solid var(--line);background:#fff;border-radius:6px;
+    cursor:pointer;font-size:11px;color:var(--sub);line-height:1;
+  }
+  .track-head .mini.muted{background:#eee2d2;text-decoration:line-through}
+  .track-head .mini:hover{border-color:var(--gold);color:var(--ink)}
+ 
+  td.cell{
+    width:34px;height:44px;border:1px solid var(--line);border-radius:8px;cursor:pointer;
+    background:#fff;transition:all .08s;
+  }
+  td.cell:hover{border-color:var(--gold)}
+  td.cell.on{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 2px #fff3d6}
+  td.cell.beat-start{border-left:2px solid var(--sub)}
+  td.cell.playhead{outline:2px solid var(--red);outline-offset:-2px}
+  td.cell.on.playhead{background:var(--red)}
+  td.cell.drop-preview{background:#fdeecd;border-style:dashed;border-color:var(--gold)}
+  td.cell.drop-start{outline:2px dashed var(--red);outline-offset:-2px}
+ 
+  .stage-foot{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line);background:var(--panel2);flex-wrap:wrap}
+  .play-btns{display:flex;gap:10px}
+  .progress{flex:1;min-width:160px;height:8px;background:#eee2d2;border-radius:99px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:var(--red);border-radius:99px}
+  .foot-info{font-size:12px;color:var(--sub);min-width:130px;text-align:right}
+ 
+  /* 小节切换条（预留，默认隐藏） */
+  .bar-nav{display:none;align-items:center;gap:10px}
+  .bar-nav .btn{padding:6px 12px;font-size:15px}
+  .bar-nav span{font-size:13px;color:var(--sub);min-width:72px;text-align:center}
+ 
+  /* ===== 顶部控制栏折叠 ===== */
+  body.collapsed header{padding:6px 14px}
+  body.collapsed header h1,
+  body.collapsed .top-ctrl{display:none}
+ 
+  /* ===== 旋转模式：整页顺时针转 90°，竖屏手机看成横版 ===== */
+  body.rotated{overflow:hidden}
+  body.rotated .app{
+    position:fixed; top:0; left:0;
+    width:100vh; height:100vw;
+    transform-origin:top left;
+    transform:rotate(90deg) translateY(-100%);
+  }
+  /* 旋转时左侧乐器区收窄，给网格让位 */
+  body.rotated aside{width:155px;gap:12px}
+  body.rotated .card{padding:12px}
+  body.rotated .perc{padding:9px 10px;gap:8px}
+  body.rotated .perc .ico{font-size:19px;width:24px}
+  body.rotated .perc .nm{font-size:13px}
+  body.rotated .combo{padding:9px 12px}
+  .btn.rotate-on{background:var(--gold);border-color:var(--gold);color:#4a3408}
+  /* 高亮引导按钮：提醒可点击 */
+  .btn.highlight{
+    background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:600;
+    box-shadow:0 0 0 3px rgba(178,59,46,.12);
+  }
+  .btn.highlight:hover{background:var(--red);color:#fff}
+  .btn.highlight.rotate-on{background:var(--gold);border-color:var(--gold);color:#4a3408;box-shadow:0 0 0 3px rgba(217,164,65,.18)}
+  /* 云端作品弹窗 */
+  .cloud-mask{
+    position:fixed;inset:0;background:rgba(61,43,31,.45);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:18px;
+  }
+  .cloud-mask.show{display:flex}
+  .cloud-box{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    width:100%;max-width:520px;max-height:72vh;display:flex;flex-direction:column;box-shadow:var(--shadow);
+  }
+  .cloud-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .cloud-head h3{font-size:16px}
+  .cloud-head .close{margin-left:auto}
+  .cloud-list{padding:14px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .cloud-item{
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;
+    display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .1s;
+  }
+  .cloud-item:hover{border-color:var(--gold)}
+  .cloud-item .meta{flex:1;min-width:0}
+  .cloud-item .who{font-size:14px;font-weight:600}
+  .cloud-item .when{font-size:11.5px;color:var(--sub);margin-top:3px}
+  .cloud-item .load{font-size:12.5px;color:var(--red);flex-shrink:0}
+  .cloud-empty{padding:30px 0;text-align:center;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+ 
+  <header>
+    <h1>《编花篮》<span>节奏编创台</span></h1>
+    <div class="top-ctrl">
+      <label>方案 <select id="schemeSelect"></select></label>
+      <button class="btn" id="saveScheme">保存方案</button>
+      <button class="btn" id="deleteScheme" title="删除当前选中方案">删除方案</button>
+      <button class="btn primary" id="cloudSaveBtn" title="把当前编排提交到云端，全班都能看到">☁️ 云端提交</button>
+      <button class="btn" id="cloudLoadBtn" title="查看并加载云端已提交的作品">☁️ 云端作品</button>
+      <button class="btn highlight" id="rotateBtn" title="整页顺时针旋转 90°，竖屏手机看成横版">↻ 旋转横屏</button>
+      <label style="gap:6px">缩放
+        <button class="btn" id="zoomOut" title="缩小">－</button>
+        <span id="zoomVal" style="font-size:13px;color:var(--sub);min-width:42px;text-align:center">100%</span>
+        <button class="btn" id="zoomIn" title="放大">＋</button>
+      </label>
+      <label>总音量 <input type="range" id="masterVol" min="0" max="100" value="80"></label>
+      <label>BPM <input type="range" id="bpm" min="60" max="180" value="90"></label>
+      <span id="bpmVal" style="font-size:13px;color:var(--sub);min-width:34px">90</span>
+      <label><input type="checkbox" id="loop" checked> 循环</label>
+    </div>
+    <button class="btn highlight" id="collapseBtn" title="收起/展开顶部控制栏">▲ 收起</button>
+  </header>
+ 
+  <main>
+    <!-- 左栏 -->
+    <aside>
+      <div class="card">
+        <h2>打击乐器 <span class="hint">拖到网格 / 点选后落点</span></h2>
+        <div class="perc-grid" id="percGrid"></div>
+      </div>
+      <div class="card">
+        <h2>节奏组合 <span class="hint">拖到想要的小节拍位</span></h2>
+        <div class="combo-list" id="comboList"></div>
+      </div>
+    </aside>
+ 
+    <!-- 右栏多轨网格 -->
+    <section class="stage">
+      <div class="stage-head">
+        <h2>四小节节奏网格</h2>
+        <span class="count" id="countInfo">0 个打点</span>
+        <div class="head-ops">
+          <button class="btn" id="clearAll">🗑 清空全部</button>
+        </div>
+      </div>
+      <div class="drop-hint" id="dropHint"></div>
+      <div class="bar-nav" id="barNav" style="padding:10px 20px 0">
+        <button class="btn" id="prevBar">‹ 上一小节</button>
+        <span id="barLabel">第 1 小节</span>
+        <button class="btn" id="nextBar">下一小节 ›</button>
+      </div>
+ 
+      <div class="grid-wrap">
+        <table class="grid" id="gridTable">
+          <thead>
+            <tr class="measure" id="measureRow"></tr>
+            <tr class="beat" id="beatRow"></tr>
+          </thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+      </div>
+ 
+      <div class="stage-foot">
+        <div class="play-btns">
+          <button class="btn primary" id="playBtn">▶ 播放</button>
+          <button class="btn" id="pauseBtn">⏸ 暂停</button>
+          <button class="btn" id="stopBtn">⏹ 停止</button>
+        </div>
+        <div class="progress"><i id="progBar"></i></div>
+        <div class="foot-info" id="footInfo">未播放</div>
+      </div>
+    </section>
+  </main>
+<!-- 云端作品弹窗 -->
+<div class="cloud-mask" id="cloudMask">
+  <div class="cloud-box">
+    <div class="cloud-head">
+      <h3>云端编创作品</h3>
+      <button class="btn close" id="cloudClose">关闭</button>
+    </div>
+    <div class="cloud-list" id="cloudList">
+      <div class="cloud-empty">加载中…</div>
+    </div>
+  </div>
+</div>
+</div>
+ 
+<script>
+/* ============================================================
+   基础参数：4 小节 × 4 拍 × 半拍 = 32 列
+============================================================ */
+const BEATS_PER_BAR = 4;
+const COLS_PER_BAR = BEATS_PER_BAR * 2;
+const BARS = 4;
+const COLS = COLS_PER_BAR * BARS;
+ 
+const TRACKS = [
+  {id:'bangzi', name:'梆子', icon:'🪨', ds:'清脆木点'},
+  {id:'bangu',  name:'板鼓', icon:'🥁', ds:'板鼓领奏'},
+  {id:'dagu',   name:'大鼓', icon:'🪘', ds:'低沉垫底'},
+  {id:'naobo',  name:'铙钹', icon:'🔔', ds:'金属烘托'},
+  {id:'luo',    name:'锣',   icon:'🔕', ds:'收口重音'},
+];
+const TRACK_MAP = Object.fromEntries(TRACKS.map(t=>[t.id,t]));
+ 
+/* 节奏组合：inst -> 相对起始列的半拍偏移 */
+const COMBOS = [
+  {name:'锣鼓开场', icon:'🥁', map:{bangu:[0,1], dagu:[2], naobo:[4], luo:[7]}},
+  {name:'梆子三击', icon:'🪨', map:{bangzi:[0,2,4]}},
+  {name:'板鼓急点', icon:'🥁', map:{bangu:[0,1,2,3]}},
+  {name:'大鼓两锤', icon:'🪘', map:{dagu:[0,4]}},
+  {name:'轻敲对打', icon:'🪨', map:{bangzi:[0,2], bangu:[1,3]}},
+  {name:'高潮收尾', icon:'🪘', map:{dagu:[4], naobo:[5], luo:[7]}},
+  {name:'四四连击', icon:'🥁', map:{bangu:[0,1,2,3], dagu:[0,4]}},
+  {name:'切分鼓点', icon:'🪘', map:{dagu:[0,3,5]}},
+  {name:'后半拍起', icon:'⏱', map:{bangu:[1,3,5,7]}},
+  {name:'完整锣鼓经', icon:'🥁', map:{bangu:[0,2], bangzi:[1,3], dagu:[0,4], naobo:[2,6], luo:[7]}},
+  {name:'铙钹轻晃', icon:'🔔', map:{naobo:[0,2,4,6]}},
+  {name:'急收一锣', icon:'🔕', map:{bangu:[0,1,2,3,4,5], luo:[7]}},
+];
+ 
+/* ============================================================
+   状态
+============================================================ */
+let grid = {};
+TRACKS.forEach(t=>grid[t.id]=Array(COLS).fill(false));
+const muted = {};
+TRACKS.forEach(t=>muted[t.id]=false);
+ 
+/* 待放置素材：{kind:'single', inst} 或 {kind:'combo', map, name} */
+let pending = null;
+let hoverCol = -1;
+ 
+/* ============================================================
+   音频环境
+============================================================ */
+let ctx=null, masterGain=null, noiseBuf=null;
+function ensureCtx(){
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    ctx=new AC();
+    masterGain=ctx.createGain();
+    masterGain.gain.value=0.8;
+    masterGain.connect(ctx.destination);
+  }
+  if(ctx.state==='suspended') ctx.resume();
+  return ctx;
+}
+function getNoise(c){
+  if(noiseBuf) return noiseBuf;
+  const len=c.sampleRate*2;
+  noiseBuf=c.createBuffer(1,len,c.sampleRate);
+  const d=noiseBuf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  return noiseBuf;
+}
+ 
+/* 合成辅助：体鸣/膜鸣敲击 */
+function hitTone(c,t,{type='sine',freq=800,freqEnd=null,level=0.5,dur=0.1,att=0.002}){
+  const o=c.createOscillator(); o.type=type;
+  o.frequency.setValueAtTime(freq,t);
+  if(freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd,t+dur);
+  const g=c.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(level,t+att);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t+dur+0.03);
+}
+function hitNoise(c,t,{type='bandpass',freq=1500,q=1,level=0.25,dur=0.08}){
+  const n=c.createBufferSource(); n.buffer=getNoise(c);
+  const f=c.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
+  const g=c.createGain();
+  g.gain.setValueAtTime(level,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  n.connect(f); f.connect(g); g.connect(masterGain); n.start(t); n.stop(t+dur+0.03);
+}
+ 
+/* 梆子：硬木敲击，中频脆实，短促不飘 */
+function playBangzi(){
+  const c=ensureCtx(),t=c.currentTime;
+  hitTone(c,t,{freq:1050,freqEnd:820,level:0.5,dur:0.07});
+  hitNoise(c,t,{type:'bandpass',freq:1800,q:0.8,level:0.22,dur:0.06});
+  hitNoise(c,t,{type:'highpass',freq:3800,level:0.1,dur:0.03});
+}
+/* 板鼓：皮面小鼓，脆亮偏薄，起音快、收尾急 */
+function playBangu(){
+  const c=ensureCtx(),t=c.currentTime;
+  hitTone(c,t,{type:'triangle',freq:1500,freqEnd:1100,level:0.42,dur:0.06});
+  hitNoise(c,t,{type:'bandpass',freq:2600,q:1.5,level:0.18,dur:0.04});
+  hitNoise(c,t,{type:'highpass',freq:4200,level:0.1,dur:0.03});
+}
+/* 大鼓：低膜鸣，下沉厚实，带鼓皮共鸣 */
+function playDagu(){
+  const c=ensureCtx(),t=c.currentTime;
+  hitTone(c,t,{freq:100,freqEnd:46,level:0.9,dur:0.45});
+  hitTone(c,t,{freq:185,level:0.16,dur:0.2});
+  hitNoise(c,t,{type:'lowpass',freq:280,level:0.3,dur:0.18});
+}
+/* 铙钹：金属锵鸣，中高频金属泛音，有硬度、衰减中等 */
+function playNaobo(){
+  const c=ensureCtx(),t=c.currentTime;
+  hitNoise(c,t,{type:'bandpass',freq:3200,q:0.6,level:0.32,dur:0.7});
+  hitNoise(c,t,{type:'highpass',freq:6000,level:0.14,dur:0.05});
+  [[3900,0.07],[5200,0.05],[6800,0.03]].forEach(([f,l])=>{
+    hitTone(c,t,{freq:f,level:l,dur:0.4});
+  });
+}
+/* 锣：金属咣鸣，非谐和低频泛音，有重量、尾音收敛 */
+function playLuo(){
+  const c=ensureCtx(),t=c.currentTime;
+  hitNoise(c,t,{type:'bandpass',freq:700,q:1.5,level:0.28,dur:0.25});
+  hitNoise(c,t,{type:'lowpass',freq:1200,level:0.18,dur:0.08});
+  [[165,0.22],[232,0.16],[318,0.11],[440,0.07]].forEach(([f,l])=>{
+    hitTone(c,t,{freq:f,level:l,dur:1.2});
+  });
+}
+const PERC_FN={bangzi:playBangzi,bangu:playBangu,dagu:playDagu,naobo:playNaobo,luo:playLuo};
+ 
+/* ============================================================
+   放置逻辑
+============================================================ */
+/* 计算组合占用的相对列偏移集合 */
+function comboOffsets(map){
+  const set=new Set();
+  Object.values(map).forEach(cols=>cols.forEach(c=>set.add(c)));
+  return [...set].sort((a,b)=>a-b);
+}
+ 
+/* 把 payload 放到起始列 startCol */
+function placeAt(payload, startCol){
+  if(startCol<0||startCol>=COLS) return;
+  if(payload.kind==='single'){
+    grid[payload.inst][startCol]=true;
+  }else{
+    Object.entries(payload.map).forEach(([inst,cols])=>{
+      cols.forEach(off=>{
+        const t=startCol+off;
+        if(t<COLS) grid[inst][t]=true;
+      });
+    });
+  }
+  renderGrid();
+}
+ 
+/* 试听：从起始列开始按半拍走 */
+function previewAt(payload, startCol){
+  const half=60/Number(document.getElementById('bpm').value)/2;
+  if(payload.kind==='single'){
+    if(!muted[payload.inst]) PERC_FN[payload.inst]();
+  }else{
+    Object.entries(payload.map).forEach(([inst,cols])=>{
+      cols.forEach(off=>{
+        setTimeout(()=>{ if(!muted[inst]) PERC_FN[inst](); }, (startCol+off)*half*1000);
+      });
+    });
+  }
+}
+ 
+/* ============================================================
+   渲染：左栏
+============================================================ */
+const percGrid=document.getElementById('percGrid');
+TRACKS.forEach(p=>{
+  const el=document.createElement('div');
+  el.className='perc'; el.draggable=true;
+  el.dataset.inst=p.id;
+  el.innerHTML=`<div class="ico">${p.icon}</div><div class="nm">${p.name}</div>`;
+ 
+  el.addEventListener('click',()=>{
+    ensureCtx();
+    const payload={kind:'single', inst:p.id};
+    if(pending && pending.kind==='single' && pending.inst===p.id){ clearPending(); return; }
+    setPending(payload, el);
+    if(!muted[p.id]) PERC_FN[p.id]();
+  });
+ 
+  el.addEventListener('dragstart',e=>{
+    ensureCtx();
+    const payload={kind:'single', inst:p.id};
+    e.dataTransfer.setData('application/json', JSON.stringify(payload));
+    e.dataTransfer.effectAllowed='copy';
+  });
+  percGrid.appendChild(el);
+});
+ 
+const comboList=document.getElementById('comboList');
+COMBOS.forEach(cb=>{
+  const el=document.createElement('div');
+  el.className='combo'; el.draggable=true;
+  const label=Object.keys(cb.map).map(k=>TRACK_MAP[k].name).join(' · ');
+  el.innerHTML=`<div class="ico">${cb.icon}</div><div class="info"><div class="nm">${cb.name}</div><div class="steps">${label}</div></div><div class="add">＋ 拖入</div>`;
+ 
+  el.addEventListener('click',()=>{
+    ensureCtx();
+    const payload={kind:'combo', map:cb.map, name:cb.name};
+    if(pending && pending.kind==='combo' && pending.name===cb.name){ clearPending(); return; }
+    setPending(payload, el);
+    previewAt(payload, 0);
+  });
+ 
+  el.addEventListener('dragstart',e=>{
+    ensureCtx();
+    const payload={kind:'combo', map:cb.map, name:cb.name};
+    e.dataTransfer.setData('application/json', JSON.stringify(payload));
+    e.dataTransfer.effectAllowed='copy';
+  });
+  comboList.appendChild(el);
+});
+ 
+/* 待放置状态 */
+const dropHint=document.getElementById('dropHint');
+function setPending(payload, el){
+  clearPending(false);
+  pending=payload;
+  el.classList.add('pending');
+  const label=payload.kind==='single' ? TRACK_MAP[payload.inst].name : payload.name;
+  dropHint.textContent=`待放置：${label} —— 在右侧网格点一个起始拍位；或直接把素材拖到目标位置。再次点左侧素材可取消。`;
+  dropHint.classList.add('show');
+}
+function clearPending(refresh=true){
+  pending=null; hoverCol=-1;
+  document.querySelectorAll('.pending').forEach(e=>e.classList.remove('pending'));
+  dropHint.classList.remove('show');
+  clearPreview();
+  if(refresh) renderGrid();
+}
+ 
+/* ============================================================
+   渲染：网格
+============================================================ */
+const measureRow=document.getElementById('measureRow');
+const beatRow=document.getElementById('beatRow');
+const gridBody=document.getElementById('gridBody');
+ 
+let isPortrait=false;
+let viewBar=0;
+function visibleRange(){
+  if(!isPortrait) return {start:0,count:COLS};
+  return {start:viewBar*COLS_PER_BAR, count:COLS_PER_BAR};
+}
+ 
+function buildHead(){
+  measureRow.innerHTML='<th class="corner"></th>';
+  beatRow.innerHTML='<th class="corner"></th>';
+  const {start,count}=visibleRange();
+  if(!isPortrait){
+    for(let b=0;b<BARS;b++){
+      const thM=document.createElement('th');
+      thM.colSpan=COLS_PER_BAR;
+      thM.textContent=`第 ${b+1} 小节`;
+      measureRow.appendChild(thM);
+      for(let k=0;k<COLS_PER_BAR;k++){
+        const th=document.createElement('th');
+        const beat=Math.floor(k/2)+1;
+        th.className=k%2===1?'half':'';
+        th.textContent=k%2===0?beat:'';
+        beatRow.appendChild(th);
+      }
+    }
+  }else{
+    const thM=document.createElement('th');
+    thM.colSpan=count;
+    thM.textContent=`第 ${viewBar+1} 小节`;
+    measureRow.appendChild(thM);
+    for(let k=0;k<count;k++){
+      const th=document.createElement('th');
+      const beat=Math.floor(k/2)+1;
+      th.className=k%2===1?'half':'';
+      th.textContent=k%2===0?beat:'';
+      beatRow.appendChild(th);
+    }
+  }
+}
+ 
+function renderGrid(playCol=-1){
+  buildHead();
+  gridBody.innerHTML='';
+  let total=0;
+  const {start,count}=visibleRange();
+ 
+  TRACKS.forEach(t=>{
+    const tr=document.createElement('tr');
+    const head=document.createElement('td');
+    head.className='track-head';
+    head.innerHTML=`
+      <div class="th-row">
+        <span class="ico">${t.icon}</span>
+        <span class="nm">${t.name}</span>
+      </div>`;
+    tr.appendChild(head);
+ 
+    for(let k=0;k<count;k++){
+      const c=start+k;
+      const td=document.createElement('td');
+      td.className='cell'+(c%2===0?' beat-start':'')+(grid[t.id][c]?' on':'')+(c===playCol?' playhead':'');
+      td.dataset.col=c; td.dataset.track=t.id;
+      if(grid[t.id][c]) total++;
+      bindCell(td, t.id, c);
+      tr.appendChild(td);
+    }
+    gridBody.appendChild(tr);
+  });
+ 
+  document.getElementById('countInfo').textContent=`${total} 个打点`;
+  const barLabel=document.getElementById('barLabel');
+  if(barLabel) barLabel.textContent=`第 ${viewBar+1} 小节 / 共 ${BARS} 小节`;
+}
+ 
+/* 小节切换（竖屏分页） */
+document.getElementById('prevBar').onclick=()=>{ viewBar=(viewBar-1+BARS)%BARS; renderGrid(); };
+document.getElementById('nextBar').onclick=()=>{ viewBar=(viewBar+1)%BARS; renderGrid(); };
+ 
+/* 布局：默认横版双栏；旋转由按钮手动切换 */
+function detectLayout(){ renderGrid(); }
+window.addEventListener('resize',detectLayout);
+ 
+/* 旋转按钮：整页顺时针 90° */
+const rotateBtn=document.getElementById('rotateBtn');
+rotateBtn.onclick=()=>{
+  const on=document.body.classList.toggle('rotated');
+  rotateBtn.classList.toggle('rotate-on',on);
+  rotateBtn.textContent=on?'↺ 恢复竖屏':'↻ 旋转横屏';
+};
+ 
+/* 顶部控制栏折叠 */
+const collapseBtn=document.getElementById('collapseBtn');
+collapseBtn.onclick=()=>{
+  const on=document.body.classList.toggle('collapsed');
+  collapseBtn.textContent=on?'▼ 展开控制栏':'▲ 收起';
+};
+ 
+/* 页面缩放：适配旋转后窄屏，可放大缩小 */
+let zoom=1;
+const mainEl=document.querySelector('main');
+const zoomVal=document.getElementById('zoomVal');
+function applyZoom(){
+  mainEl.style.zoom=zoom;
+  zoomVal.textContent=Math.round(zoom*100)+'%';
+}
+document.getElementById('zoomIn').onclick=()=>{ zoom=Math.min(1.5,+(zoom+0.1).toFixed(2)); applyZoom(); };
+document.getElementById('zoomOut').onclick=()=>{ zoom=Math.max(0.6,+(zoom-0.1).toFixed(2)); applyZoom(); };
+ 
+function bindCell(td, trackId, col){
+  td.addEventListener('click',()=>{
+    ensureCtx();
+    if(pending){
+      placeAt(pending, col);
+      previewAt(pending, col);
+      clearPending();
+      return;
+    }
+    grid[trackId][col]=!grid[trackId][col];
+    if(grid[trackId][col]&&!muted[trackId]) PERC_FN[trackId]();
+    renderGrid();
+  });
+ 
+  /* 拖拽悬停预览 */
+  td.addEventListener('dragover',e=>{
+    e.preventDefault();
+    e.dataTransfer.dropEffect='copy';
+    hoverCol=col;
+    paintPreview(col);
+  });
+  td.addEventListener('dragleave',()=>{ clearPreview(); });
+  td.addEventListener('drop',e=>{
+    e.preventDefault();
+    clearPreview();
+    try{
+      const payload=JSON.parse(e.dataTransfer.getData('application/json'));
+      placeAt(payload, col);
+      previewAt(payload, col);
+    }catch(err){}
+  });
+ 
+  /* 待放置模式下的悬停预览 */
+  td.addEventListener('mouseenter',()=>{
+    if(pending){ hoverCol=col; paintPreview(col); }
+  });
+}
+ 
+/* 落点预览高亮 */
+function paintPreview(startCol){
+  clearPreview();
+  if(!pending) return;
+  const cols = pending.kind==='single' ? [0] : comboOffsets(pending.map);
+  cols.forEach(off=>{
+    const c=startCol+off;
+    if(c>=COLS) return;
+    document.querySelectorAll(`td[data-col="${c}"]`).forEach(td=>{
+      td.classList.add('drop-preview');
+      if(off===0) td.classList.add('drop-start');
+    });
+  });
+}
+function clearPreview(){
+  document.querySelectorAll('.drop-preview,.drop-start').forEach(td=>td.classList.remove('drop-preview','drop-start'));
+}
+ 
+detectLayout();
+ 
+/* ============================================================
+   播放引擎
+============================================================ */
+let playState='idle';
+let playCol=0;
+let playTimer=null;
+ 
+function halfBeat(){ return 60/Number(document.getElementById('bpm').value)/2; }
+ 
+function triggerCol(col){
+  TRACKS.forEach(t=>{
+    if(grid[t.id][col] && !muted[t.id]) PERC_FN[t.id]();
+  });
+}
+ 
+function scheduleNext(){
+  if(playState!=='playing') return;
+  if(playCol>=COLS){
+    if(document.getElementById('loop').checked){ playCol=0; }
+    else { finishPlay(); return; }
+  }
+  triggerCol(playCol);
+  if(isPortrait) viewBar=Math.floor(playCol/COLS_PER_BAR);
+  renderGrid(playCol);
+  updateFoot(playCol);
+  playCol++;
+  playTimer=setTimeout(scheduleNext, halfBeat()*1000);
+}
+ 
+function play(){
+  ensureCtx();
+  if(playState==='paused'){ playState='playing'; scheduleNext(); return; }
+  playCol=0; playState='playing'; scheduleNext();
+}
+function pause(){
+  if(playState!=='playing') return;
+  playState='paused'; clearTimeout(playTimer); renderGrid();
+  document.getElementById('footInfo').textContent='已暂停';
+}
+function stop(){
+  playState='idle'; clearTimeout(playTimer); playCol=0;
+  renderGrid(); updateFoot(-1);
+  document.getElementById('footInfo').textContent='未播放';
+}
+function finishPlay(){
+  playState='idle'; clearTimeout(playTimer); playCol=0;
+  renderGrid(); updateFoot(-1);
+  document.getElementById('footInfo').textContent='播放完毕';
+}
+function updateFoot(col){
+  const bar=document.getElementById('progBar');
+  if(col<0){ bar.style.width='0%'; return; }
+  bar.style.width=((col+1)/COLS*100)+'%';
+  const barNo=Math.floor(col/COLS_PER_BAR)+1;
+  const beat=Math.floor((col%COLS_PER_BAR)/2)+1;
+  document.getElementById('footInfo').textContent=`第 ${barNo} 小节 · 第 ${beat} 拍`;
+}
+ 
+document.getElementById('playBtn').onclick=play;
+document.getElementById('pauseBtn').onclick=pause;
+document.getElementById('stopBtn').onclick=stop;
+document.getElementById('clearAll').onclick=()=>{
+  if(confirm('确定清空全部打点？')){ stop(); clearPending(false); TRACKS.forEach(t=>grid[t.id].fill(false)); renderGrid(); }
+};
+ 
+document.getElementById('masterVol').addEventListener('input',e=>{
+  ensureCtx(); masterGain.gain.value=e.target.value/100;
+});
+const bpmEl=document.getElementById('bpm'), bpmVal=document.getElementById('bpmVal');
+bpmEl.addEventListener('input',()=>bpmVal.textContent=bpmEl.value);
+ 
+/* ============================================================
+   方案保存
+============================================================ */
+const LS_KEY='luogu_grid_v1';
+function loadSchemes(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{};}catch(e){return {};} }
+function saveSchemes(o){ localStorage.setItem(LS_KEY,JSON.stringify(o)); }
+ 
+const schemeSelect=document.getElementById('schemeSelect');
+function fmtTime(ts){
+  if(!ts) return '';
+  const d=new Date(ts);
+  return d.toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function refreshSchemeList(activeName){
+  const schemes=loadSchemes();
+  const names=Object.keys(schemes);
+  schemeSelect.innerHTML='<option value="">— 新建方案 —</option>';
+  names.forEach(name=>{
+    const o=document.createElement('option');
+    o.value=name;
+    const t=fmtTime(schemes[name].savedAt);
+    o.textContent=t?`${name}（${t}）`:name;
+    if(name===activeName) o.selected=true;
+    schemeSelect.appendChild(o);
+  });
+}
+document.getElementById('saveScheme').onclick=()=>{
+  const name=prompt('给这段编排起个方案名：','方案 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}));
+  if(!name) return;
+  const schemes=loadSchemes();
+  schemes[name]={grid, bpm:Number(bpmEl.value), muted:{...muted}, savedAt:Date.now()};
+  saveSchemes(schemes);
+  refreshSchemeList(name);
+  alert('方案「'+name+'」已保存，下次打开可在下拉里直接调取。');
+};
+schemeSelect.onchange=()=>{
+  const name=schemeSelect.value;
+  if(!name) return;
+  const schemes=loadSchemes();
+  if(!schemes[name]) return;
+  stop(); clearPending(false);
+  grid=schemes[name].grid||{};
+  TRACKS.forEach(t=>{ if(!grid[t.id]) grid[t.id]=Array(COLS).fill(false); });
+  /* 还原静音状态 */
+  Object.keys(muted).forEach(k=>muted[k]=false);
+  if(schemes[name].muted) Object.entries(schemes[name].muted).forEach(([k,v])=>{ muted[k]=!!v; });
+  bpmEl.value=schemes[name].bpm||90;
+  bpmVal.textContent=bpmEl.value;
+  renderGrid();
+};
+document.getElementById('deleteScheme').onclick=()=>{
+  const name=schemeSelect.value;
+  if(!name){ alert('请先在下拉里选中要删除的方案。'); return; }
+  if(!confirm('确定删除方案「'+name+'」？此操作不可恢复。')) return;
+  const schemes=loadSchemes();
+  delete schemes[name];
+  saveSchemes(schemes);
+  refreshSchemeList('');
+};
+ 
+refreshSchemeList();
+/* ============================================================
+   云端提交 / 云端作品（对接 student_composition 表）
+============================================================ */
+const cloudMask=document.getElementById('cloudMask');
+const cloudList=document.getElementById('cloudList');
+ 
+function packCurrent(title){
+  return {
+    title: title||'未命名作品',
+    grid,
+    bpm:Number(bpmEl.value),
+    muted:{...muted},
+    savedAt:Date.now()
+  };
+}
+ 
+async function cloudSave(){
+  if(!supabaseClient){ alert('云端还未初始化成功，请检查页面顶部的 Supabase 配置。'); return; }
+  const author=prompt('写上你的名字（或小组名）：','匿名');
+  if(author===null) return;
+  const title=prompt('给作品起个名字：','编花篮节奏编创');
+  if(title===null) return;
+ 
+  const payload={
+    student_name: author.trim()||'匿名',
+    composition_data: JSON.stringify(packCurrent(title.trim()||'未命名作品')),
+    created_at: new Date().toISOString()
+  };
+ 
+  const btn=document.getElementById('cloudSaveBtn');
+  btn.disabled=true; btn.textContent='提交中…';
+  const {error}=await supabaseClient.from('student_composition').insert(payload);
+  btn.disabled=false; btn.textContent='☁️ 云端提交';
+ 
+  if(error){ alert('云端提交失败：'+error.message); return; }
+  alert('已提交到云端，其他同学打开「云端作品」就能听到这段编排。');
+}
+ 
+async function openCloudList(){
+  if(!supabaseClient){ alert('云端还未初始化成功，请检查页面顶部的 Supabase 配置。'); return; }
+  cloudMask.classList.add('show');
+  cloudList.innerHTML='<div class="cloud-empty">加载中…</div>';
+ 
+  const {data,error}=await supabaseClient
+    .from('student_composition')
+    .select('id, student_name, composition_data, created_at')
+    .order('created_at',{ascending:false});
+ 
+  if(error){
+    cloudList.innerHTML='<div class="cloud-empty">读取失败：'+error.message+'</div>';
+    return;
+  }
+  if(!data||data.length===0){
+    cloudList.innerHTML='<div class="cloud-empty">云端还没有作品，先提交一段吧。</div>';
+    return;
+  }
+  cloudList.innerHTML='';
+  data.forEach(item=>{
+    let title='未命名作品';
+    try{ const o=JSON.parse(item.composition_data); if(o.title) title=o.title; }catch(e){}
+    const el=document.createElement('div');
+    el.className='cloud-item';
+    const when=new Date(item.created_at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    el.innerHTML='<div class="meta"><div class="who">'+escapeHtml(title)+'</div><div class="when">'+escapeHtml(item.student_name||'匿名')+' · '+when+'</div></div><div class="load">加载 →</div>';
+    el.onclick=()=>loadCloudWork(item.id);
+    cloudList.appendChild(el);
+  });
+}
+ 
+async function loadCloudWork(id){
+  const {data,error}=await supabaseClient
+    .from('student_composition')
+    .select('composition_data')
+    .eq('id',id).single();
+  if(error){ alert('加载失败：'+error.message); return; }
+  let obj;
+  try{ obj=JSON.parse(data.composition_data); }catch(e){ alert('作品数据损坏，无法加载。'); return; }
+ 
+  stop(); clearPending(false);
+  grid=obj.grid||{};
+  TRACKS.forEach(t=>{ if(!grid[t.id]) grid[t.id]=Array(COLS).fill(false); });
+  Object.keys(muted).forEach(k=>muted[k]=false);
+  if(obj.muted) Object.entries(obj.muted).forEach(([k,v])=>{ muted[k]=!!v; });
+  bpmEl.value=obj.bpm||90;
+  bpmVal.textContent=bpmEl.value;
+  renderGrid();
+  cloudMask.classList.remove('show');
+  alert('已加载云端作品，可以直接播放试听。');
+}
+ 
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+ 
+document.getElementById('cloudSaveBtn').onclick=cloudSave;
+document.getElementById('cloudLoadBtn').onclick=openCloudList;
+document.getElementById('cloudClose').onclick=()=>cloudMask.classList.remove('show');
+cloudMask.addEventListener('click',e=>{ if(e.target===cloudMask) cloudMask.classList.remove('show'); });
+</script>
+</body>
+</html>
